@@ -343,6 +343,7 @@ namespace WTTG2MP.Core.Rules
                 case RemoteAction.ElevatorRide:
                 {
                     if (building == null || !building.ElevatorPresent) return RequestVerdict.No(RequestReason.UnknownTarget, "elevator");
+                    if (!building.ElevatorInteractive) return RequestVerdict.No(RequestReason.Disabled, "the elevator is out of service");
                     if (!BuildingState.IsElevatorFloor(r.Light)) return RequestVerdict.No(RequestReason.UnknownTarget, "floor " + r.Light);
                     if (building.ElevatorMoving) return RequestVerdict.No(RequestReason.Busy, "the elevator is moving");
                     if (building.ElevatorFloor == r.Light) return RequestVerdict.No(RequestReason.AlreadyDone, "already on floor " + r.Light);
@@ -365,9 +366,11 @@ namespace WTTG2MP.Core.Rules
                 }
                 case RemoteAction.RouterToggle:
                     if (building == null || !building.RouterOwned) return RequestVerdict.No(RequestReason.UnknownTarget, "router");
+                    if (building.RouterLocked) return RequestVerdict.No(RequestReason.Busy, "the router is restarting");
                     return RequestVerdict.Ok();
                 case RemoteAction.RouterRestart:
                     if (building == null || !building.RouterOwned) return RequestVerdict.No(RequestReason.UnknownTarget, "router");
+                    if (building.RouterLocked) return RequestVerdict.No(RequestReason.Busy, "the router is restarting");
                     if (!building.RouterActive) return RequestVerdict.No(RequestReason.AlreadyDone, "the router is off");
                     return RequestVerdict.Ok();
                 case RemoteAction.VpnTake:

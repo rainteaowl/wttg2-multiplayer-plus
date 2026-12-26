@@ -701,7 +701,15 @@ namespace WTTG2MP.Game.Modes.Operator
             board = new CameraBoard(anchors);
             board.Select(keep);
             shownPage = -1;
-            cameraIcons = map.CameraIcons(anchors);
+            IList<AnchorSpec> iconAnchors = anchors;
+            if (elevatorCamIndex >= 0)
+            {
+                // The elevator cabin has its own moving indicator on the map, so skip a static floor-8 camera icon.
+                var copy = new List<AnchorSpec>(anchors);
+                copy[elevatorCamIndex] = null;
+                iconAnchors = copy;
+            }
+            cameraIcons = map.CameraIcons(iconAnchors);
             controllers.Clear();
             controllers.AddRange(UnityEngine.Object.FindObjectsOfType<baseController>());
             Relock();

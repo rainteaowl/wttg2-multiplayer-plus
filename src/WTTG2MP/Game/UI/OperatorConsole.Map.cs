@@ -420,7 +420,7 @@ namespace WTTG2MP.Game.UI
             bool on = b != null && b.ElevatorPresent;
             Ui.SetActive(elevatorRt, on);
             if (!on) return;
-            float u = op.Map.MapX(BuildingState.ElevatorShaftX, false);
+            float u = Mathf.Max(BuildingMapLayout.LabelWidth + 8f, op.Map.MapX(BuildingState.ElevatorShaftX, false));
             float v = op.Map.MapYInStairwell(b.ElevatorY);
             Ui.Place(elevatorRt, u - 7f, v - 7f, 14f, 14f);
             PaletteSlot slot = b.ElevatorMoving ? Palette.SlotCaution : op.Selected == op.ElevatorCameraIndex ? Palette.SlotSelected : Palette.SlotAccent;

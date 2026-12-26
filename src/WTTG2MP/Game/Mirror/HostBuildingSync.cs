@@ -58,6 +58,7 @@ namespace WTTG2MP.Game.Mirror
                 Vec3 head = new Vec3();
                 bool hasHead = ghosts != null && ghosts.TryPeerHead(out head);
                 BuildingObjects.Read(state, hasHead, head, guardVpn);
+                if (ghosts != null && s.Mode == ModeId.Guard) ghosts.PeerStrongFlashlight = state.StrongFlashlightOwned;
             }
             catch (Exception e)
             {
@@ -65,7 +66,28 @@ namespace WTTG2MP.Game.Mirror
                 return;
             }
 
-            if (!s.SendsWorld || !s.Host.HasGuest || !s.Host.GuestReady || !readyInThisWorld) return;
+            Flush(s);
+        }
+
+        /// <summary>Re-reads building state immediately (used by GuardHost between queued requests in the same frame).</summary>
+        public void Refresh(GhostManager ghosts, RemoteVPNObject guardVpn)
+        {
+            if (!GameCompat.Plus || !wasLive) return;
+            try
+            {
+                Vec3 head = new Vec3();
+                bool hasHead = ghosts != null && ghosts.TryPeerHead(out head);
+                BuildingObjects.Read(state, hasHead, head, guardVpn);
+            }
+            catch (Exception e)
+            {
+                if (readErrors++ < 5) MpLog.Warn("building: could not refresh WTTG2+ building state: " + e.Message);
+            }
+        }
+
+        public void Flush(MpSession s)
+        {
+            if (!GameCompat.Plus || !wasLive || s == null || !s.SendsWorld || !s.Host.HasGuest || !s.Host.GuestReady || !readyInThisWorld) return;
             bool wasFull = sender.Sent == 0;
             if (sender.Update(state, MpSession.Now, m => s.Host.Send(m)) && wasFull)
                 MpLog.Info("sent WTTG2+ building state: " + state.Summary());

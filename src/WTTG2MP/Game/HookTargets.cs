@@ -223,11 +223,11 @@ namespace WTTG2MP.Game
                 l.Add(PlusHook("TarotCardsBehaviour", "leftClickAction", "WTTG2+ P1: guard cannot draw tarot cards (R147)",
                     typeof(PlusBuildingPatches), "TarotPullPrefix", null));
                 l.Add(Patch(typeof(RemoteVPNObject), "enterPlacementMode", "WTTG2+ P1: guard picks up remote VPN via host",
-                    typeof(PlusBuildingPatches), "VpnTakePrefix", null));
+                    typeof(PlusBuildingPatches), "VpnTakePrefix", "prefix"));
                 l.Add(Patch(typeof(RemoteVPNObject), "PlaceMe", "WTTG2+ P1: guard places remote VPN via host",
-                    typeof(PlusBuildingPatches), "VpnPlacePrefix", null));
+                    typeof(PlusBuildingPatches), "VpnPlacePrefix", "prefix"));
                 l.Add(Patch(typeof(RemoteVPNManager), "ReturnRemoteVPN", "WTTG2+ P1: guard returns remote VPN via host",
-                    typeof(PlusBuildingPatches), "VpnReturnPrefix", null));
+                    typeof(PlusBuildingPatches), "VpnReturnPrefix", "prefix"));
 
                 foreach (string f in new[] { "Ins", "myElevator", "myDoor", "WhereIAm", "Elevating", "iAmRiding", "myClose",
                     "floor1impostorDoor", "floor3impostorDoor", "floor5impostorDoor", "floor6impostorDoor", "floor8impostorDoor", "floor10impostorDoor" })
@@ -235,6 +235,8 @@ namespace WTTG2MP.Game
                 foreach (string m in new[] { "OpenMyDoor", "CloseMyDoor", "StartElevatorSequence" })
                     l.Add(PlusMethod("CustomElevatorManager", m, "WTTG2+ P1: elevator door and sequence"));
                 l.Add(PlusField("CallToElevator", "MyElevatorFloor", "WTTG2+ P1: elevator call button floor"));
+                foreach (string f in new[] { "interactLock", "isCloseUp" })
+                    l.Add(PlusField("CloseUpTrigger", f, "WTTG2+ P1: elevator close-up state"));
                 l.Add(PlusMethod("CloseUpTrigger", "MeLeaveClose", "WTTG2+ P1: leave elevator close-up"));
                 l.Add(PlusMethod("CloseUpTrigger", "setNewCameraPos", "WTTG2+ P1: move elevator panel camera per floor"));
                 l.Add(PlusProp("CloseUpTrigger", "getInteractionHook", "WTTG2+ P1: elevator panel interaction hook"));
@@ -242,11 +244,12 @@ namespace WTTG2MP.Game
                 l.Add(PlusField("CustomSoundLookUp", "elevatorDing", "WTTG2+ P1: elevator arrival sound"));
                 l.Add(Method(typeof(audioSlinger), "PlaySoundWithCustomDelay", "WTTG2+ P1: elevator departure sound delay"));
 
-                foreach (string f in new[] { "Ins", "Code", "doorLocked", "own", "numpad", "currentCodeCombo" })
+                foreach (string f in new[] { "Ins", "Code", "doorLocked", "numpad", "currentCodeCombo", "myKeypad" })
                     l.Add(PlusField("KeypadManager", f, "WTTG2+ P1: keypad state"));
                 l.Add(PlusProp("KeypadManager", "Owned", "WTTG2+ P1: keypad owned"));
                 foreach (string m in new[] { "BuyKeypad", "DevTriggerAction" })
                     l.Add(PlusMethod("KeypadManager", m, "WTTG2+ P1: keypad mirror and lock"));
+                l.Add(PlusMethod("KeypadLookup", "Unlock", "WTTG2+ P1: reset keypad display after refusal"));
 
                 l.Add(Method(typeof(LightTrigger), "KILLLIGHT", "WTTG2+ P1: mirror killed apartment lights"));
 
@@ -254,7 +257,7 @@ namespace WTTG2MP.Game
                 l.Add(PlusField("SulphurPackageObject", "Ins", "WTTG2+ P1: sulphur boxes"));
                 l.Add(PlusMethod("SulphurPackageObject", "UpdateSulphurPackages", "WTTG2+ P1: sulphur box visuals"));
 
-                foreach (string f in new[] { "Ins", "Owned", "RouterIsActive", "routerHubSwitch", "IsJammed", "myMeshRenderer",
+                foreach (string f in new[] { "Ins", "Owned", "RouterIsActive", "routerHubSwitch", "IsJammed", "RouterLocked", "myMeshRenderer",
                     "matReset", "matOn1", "matOn2", "matOn3", "matOn4", "matOn1234",
                     "matOnLY1JJ", "matOnLY2JJ", "matOnLY3JJ", "matOnLY4JJ", "matOnAllJJ" })
                     l.Add(PlusField("RouterBehaviour", f, "WTTG2+ P1: router state and LED materials"));
@@ -273,11 +276,12 @@ namespace WTTG2MP.Game
 
                 foreach (string f in new[] { "currentlyOwnedVPNS", "currentRemoteVPN", "myData", "RemoteVPNWasPlaced", "RemoteVPNWasReturned" })
                     l.Add(Field(typeof(RemoteVPNManager), f, "WTTG2+ P1: remote VPN sync"));
-                l.Add(Method(typeof(RemoteVPNManager), "AddVPN", "WTTG2+ P1: remote VPN activation"));
                 l.Add(Property(typeof(RemoteVPNObject), "Placed", "WTTG2+ P1: remote VPN placed state"));
                 foreach (string f in new[] { "myMeshRenderer", "myInteractionHook", "myLevel" })
                     l.Add(Field(typeof(RemoteVPNObject), f, "WTTG2+ P1: remote VPN object"));
                 l.Add(Field(typeof(RemoteVPNPlacementBehaviour), "remoteVPNObjectMeshRenderer", "WTTG2+ P1: remote VPN preview mesh"));
+                l.Add(Field(typeof(VPNVolume), "currentPlacedRemoteVPNS", "WTTG2+ P1: remote VPN room volume list"));
+                l.Add(Method(typeof(VPNVolume), "clearRemoteVPNFromList", "WTTG2+ P1: detach remote VPN from room volume"));
             }
 
             // M2 world mirror: host reads, guest applies (Mirror/WorldObjects.cs).

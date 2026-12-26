@@ -69,6 +69,7 @@ namespace WTTG2MP.Core.State
 
         // Elevator
         public bool ElevatorPresent;
+        public bool ElevatorInteractive;
         public byte ElevatorFloor = 8;
         public byte ElevatorTargetFloor = 8;
         public float ElevatorY = 40.9348f;
@@ -94,6 +95,7 @@ namespace WTTG2MP.Core.State
         public bool RouterActive;
         public byte RouterSwitch;
         public bool RouterJammed;
+        public bool RouterLocked;
         public bool TarotOwned;
         public bool TarotOnTable;
         public byte TarotCardsLeft;
@@ -119,6 +121,24 @@ namespace WTTG2MP.Core.State
         {
             int idx = ElevatorFloorIndex(floor);
             return idx >= 0 ? ElevatorFloorYs[idx] : 40.9348f;
+        }
+
+        /// <summary>Built floor whose cabin origin Y is closest to <paramref name="y"/>.</summary>
+        public static byte NearestElevatorFloor(float y)
+        {
+            if (float.IsNaN(y) || float.IsInfinity(y)) return 8;
+            int best = 0;
+            float bestDist = Math.Abs(y - ElevatorFloorYs[0]);
+            for (int i = 1; i < ElevatorFloorYs.Length; i++)
+            {
+                float d = Math.Abs(y - ElevatorFloorYs[i]);
+                if (d < bestDist)
+                {
+                    bestDist = d;
+                    best = i;
+                }
+            }
+            return ElevatorFloors[best];
         }
 
         /// <summary>
@@ -155,6 +175,7 @@ namespace WTTG2MP.Core.State
         public void Reset()
         {
             ElevatorPresent = false;
+            ElevatorInteractive = false;
             ElevatorFloor = 8;
             ElevatorTargetFloor = 8;
             ElevatorY = 40.9348f;
@@ -173,6 +194,7 @@ namespace WTTG2MP.Core.State
             RouterActive = false;
             RouterSwitch = 0;
             RouterJammed = false;
+            RouterLocked = false;
             TarotOwned = false;
             TarotOnTable = false;
             TarotCardsLeft = 0;
@@ -185,6 +207,7 @@ namespace WTTG2MP.Core.State
         {
             if (o == null) throw new ArgumentNullException("o");
             ElevatorPresent = o.ElevatorPresent;
+            ElevatorInteractive = o.ElevatorInteractive;
             ElevatorFloor = o.ElevatorFloor;
             ElevatorTargetFloor = o.ElevatorTargetFloor;
             ElevatorY = o.ElevatorY;
@@ -203,6 +226,7 @@ namespace WTTG2MP.Core.State
             RouterActive = o.RouterActive;
             RouterSwitch = o.RouterSwitch;
             RouterJammed = o.RouterJammed;
+            RouterLocked = o.RouterLocked;
             TarotOwned = o.TarotOwned;
             TarotOnTable = o.TarotOnTable;
             TarotCardsLeft = o.TarotCardsLeft;
@@ -225,13 +249,13 @@ namespace WTTG2MP.Core.State
         public bool DiscreteSameAs(BuildingState o)
         {
             if (o == null) return false;
-            if (ElevatorPresent != o.ElevatorPresent || ElevatorFloor != o.ElevatorFloor || ElevatorTargetFloor != o.ElevatorTargetFloor
+            if (ElevatorPresent != o.ElevatorPresent || ElevatorInteractive != o.ElevatorInteractive || ElevatorFloor != o.ElevatorFloor || ElevatorTargetFloor != o.ElevatorTargetFloor
                 || ElevatorDoorActive != o.ElevatorDoorActive || ElevatorLightOn != o.ElevatorLightOn || ElevatorMoving != o.ElevatorMoving
                 || ElevatorRider != o.ElevatorRider || ElevatorImpostorMask != o.ElevatorImpostorMask
                 || KeypadOwned != o.KeypadOwned || KeypadLocked != o.KeypadLocked || KeypadCode != o.KeypadCode
                 || KilledLightsMask != o.KilledLightsMask
                 || SulphurCount != o.SulphurCount
-                || RouterOwned != o.RouterOwned || RouterActive != o.RouterActive || RouterSwitch != o.RouterSwitch || RouterJammed != o.RouterJammed
+                || RouterOwned != o.RouterOwned || RouterActive != o.RouterActive || RouterSwitch != o.RouterSwitch || RouterJammed != o.RouterJammed || RouterLocked != o.RouterLocked
                 || TarotOwned != o.TarotOwned || TarotOnTable != o.TarotOnTable || TarotCardsLeft != o.TarotCardsLeft
                 || SecCamOwned != o.SecCamOwned || StrongFlashlightOwned != o.StrongFlashlightOwned
                 || Vpns.Count != o.Vpns.Count)
@@ -257,6 +281,7 @@ namespace WTTG2MP.Core.State
             if (Vpns.Count > MaxVpns) throw new InvalidOperationException("too many VPNs");
             w.Write(FormatVersion);
             w.Write(ElevatorPresent);
+            w.Write(ElevatorInteractive);
             w.Write(ElevatorFloor);
             w.Write(ElevatorTargetFloor);
             w.Write(ElevatorY);
@@ -275,6 +300,7 @@ namespace WTTG2MP.Core.State
             w.Write(RouterActive);
             w.Write(RouterSwitch);
             w.Write(RouterJammed);
+            w.Write(RouterLocked);
             w.Write(TarotOwned);
             w.Write(TarotOnTable);
             w.Write(TarotCardsLeft);
@@ -296,6 +322,7 @@ namespace WTTG2MP.Core.State
             byte ver = r.ReadByte();
             if (ver < 1) throw new IOException("bad building state format " + ver);
             ElevatorPresent = r.ReadBoolean();
+            ElevatorInteractive = r.ReadBoolean();
             ElevatorFloor = r.ReadByte();
             ElevatorTargetFloor = r.ReadByte();
             ElevatorY = r.ReadSingle();
@@ -327,6 +354,7 @@ namespace WTTG2MP.Core.State
             RouterSwitch = r.ReadByte();
             if (RouterSwitch > 4) throw new IOException("bad router switch " + RouterSwitch);
             RouterJammed = r.ReadBoolean();
+            RouterLocked = r.ReadBoolean();
             TarotOwned = r.ReadBoolean();
             TarotOnTable = r.ReadBoolean();
             TarotCardsLeft = r.ReadByte();

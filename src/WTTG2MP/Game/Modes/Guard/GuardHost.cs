@@ -161,11 +161,17 @@ namespace WTTG2MP.Game.Modes.Guard
             wasLive = true;
             // Requests first, then the state: the state that goes out right after a result already shows it.
             if (!Read()) return;
+            bool answered = false;
             while (inbox.Count > 0)
             {
                 Answer(s, sync, inbox.Dequeue());
+                answered = true;
                 Read();
+                if (GameCompat.Plus && Plugin.Instance.BuildingHost != null)
+                    Plugin.Instance.BuildingHost.Refresh(ghosts, guardVpn);
             }
+            if (answered && GameCompat.Plus && Plugin.Instance.BuildingHost != null)
+                Plugin.Instance.BuildingHost.Flush(s);
             if (s.Host.HasGuest && s.Host.GuestReady) sender.Update(state, m => s.Host.Send(m));
         }
 

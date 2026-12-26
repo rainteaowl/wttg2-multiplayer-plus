@@ -158,6 +158,7 @@ namespace WTTG2MP.Game.Avatar
             buffer.Clear();
             lastSampleAt = -100;
             hasPose = false;
+            PeerStrongFlashlight = false;
             Destroy();
         }
 

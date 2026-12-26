@@ -283,6 +283,7 @@ namespace WTTG2MP.Game.Modes.Guard
             if (res.Reason == RequestReason.Locked && door != null) PlayLocked(door);
             if (r.Action == RemoteAction.SensorPlace || r.Action == RemoteAction.SensorReturn) GuardObjects.StillCarried();
             if (r.Action == RemoteAction.VpnPlace || r.Action == RemoteAction.VpnReturn) BuildingObjects.GuestStillCarriesVpn();
+            if (r.Action == RemoteAction.KeypadLock) BuildingObjects.ResetKeypadDisplay();
             Notice(Capital(RequestValidator.ActionText(r.Action)) + ": " + RequestValidator.Describe(res.Reason) + (string.IsNullOrEmpty(res.Detail) ? "" : " (" + res.Detail + ")"));
         }
 

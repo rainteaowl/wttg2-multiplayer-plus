@@ -1,4 +1,5 @@
 using UnityEngine;
+using WTTG2MP.Core.Protocol;
 using WTTG2MP.Core.Rules;
 using WTTG2MP.Core.State;
 using WTTG2MP.Game.Mirror;
@@ -31,6 +32,11 @@ namespace WTTG2MP.Game.Patches
             }
             MpSession s = Plugin.Instance != null ? Plugin.Instance.Session : null;
             if (s == null || !s.Active) return true; // single player: untouched
+            if (s.Role == Role.Guest && !s.OwnsWorld)
+            {
+                BuildingObjects.LeaveElevatorCloseUp();
+                return false;
+            }
             BuildingObjects.HostStartSafeLocalRide(id);
             return false;
         }
@@ -46,9 +52,10 @@ namespace WTTG2MP.Game.Patches
                     Guard.Request(RemoteAction.ElevatorCall, floor);
                 return false;
             }
-            if (Plugin.Instance != null && Plugin.Instance.Session != null && Plugin.Instance.Session.Active
-                && BuildingObjects.HostIsElevatorMoving())
-                return false;
+            MpSession s = Plugin.Instance != null ? Plugin.Instance.Session : null;
+            if (s == null || !s.Active) return true;
+            if (s.Role == Role.Guest && !s.OwnsWorld) return false;
+            if (BuildingObjects.HostIsElevatorMoving()) return false;
             return true;
         }
 

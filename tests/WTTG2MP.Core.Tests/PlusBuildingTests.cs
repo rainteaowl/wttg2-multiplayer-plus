@@ -24,6 +24,7 @@ namespace WTTG2MP.Core.Tests
             var b = new BuildingState
             {
                 ElevatorPresent = true,
+                ElevatorInteractive = true,
                 ElevatorFloor = 8,
                 ElevatorTargetFloor = 1,
                 ElevatorY = 27.5f,
@@ -102,6 +103,9 @@ namespace WTTG2MP.Core.Tests
             Assert.False(BuildingState.IsInsideElevator(new Vec3(-26.0f, floor8, -6.29f), floor8)); // hallway outside door
             Assert.False(BuildingState.IsInsideElevator(new Vec3(-27.85f, BuildingState.ElevatorFloorY(1), -6.29f), floor8)); // wrong floor
             Assert.False(BuildingState.IsInsideElevator(new Vec3(float.NaN, floor8, -6.29f), floor8));
+            Assert.Equal(3, BuildingState.NearestElevatorFloor(BuildingState.ElevatorFloorY(3)));
+            Assert.Equal(10, BuildingState.NearestElevatorFloor(BuildingState.ElevatorFloorY(10) - 0.5f));
+            Assert.Equal(8, BuildingState.NearestElevatorFloor(float.NaN));
         }
 
         [Fact]
@@ -149,6 +153,7 @@ namespace WTTG2MP.Core.Tests
             var b = new BuildingState
             {
                 ElevatorPresent = true,
+                ElevatorInteractive = true,
                 ElevatorFloor = 8,
                 ElevatorTargetFloor = 8,
                 ElevatorY = BuildingState.ElevatorFloorY(8),
@@ -171,6 +176,10 @@ namespace WTTG2MP.Core.Tests
 
             b.ElevatorMoving = true;
             Assert.Equal(RequestReason.Busy, v.Validate(new RequestMsg { Action = RemoteAction.ElevatorCall, Light = 1 }, obs, GuardCtx(hallway), 1, g, b).Reason);
+            b.ElevatorMoving = false;
+            b.ElevatorInteractive = false;
+            Assert.Equal(RequestReason.Disabled, v.Validate(new RequestMsg { Action = RemoteAction.ElevatorCall, Light = 1 }, obs, GuardCtx(hallway), 1, g, b).Reason);
+            Assert.Equal(RequestReason.Disabled, v.Validate(new RequestMsg { Action = RemoteAction.ElevatorRide, Light = 1 }, obs, GuardCtx(cabin), 1, g, b).Reason);
 
             // Keypad lock requires closed main door and matching code
             Assert.True(v.Validate(new RequestMsg { Action = RemoteAction.KeypadLock, Light = 54321 }, obs, GuardCtx(hallway), 1, g, b).Accepted);
@@ -197,6 +206,9 @@ namespace WTTG2MP.Core.Tests
             Assert.Equal(RequestReason.AlreadyDone, v.Validate(new RequestMsg { Action = RemoteAction.RouterRestart }, obs, GuardCtx(pos), 1, g, b).Reason);
             b.RouterActive = true;
             Assert.True(v.Validate(new RequestMsg { Action = RemoteAction.RouterRestart }, obs, GuardCtx(pos), 1, g, b).Accepted);
+            b.RouterLocked = true;
+            Assert.Equal(RequestReason.Busy, v.Validate(new RequestMsg { Action = RemoteAction.RouterToggle }, obs, GuardCtx(pos), 1, g, b).Reason);
+            Assert.Equal(RequestReason.Busy, v.Validate(new RequestMsg { Action = RemoteAction.RouterRestart }, obs, GuardCtx(pos), 1, g, b).Reason);
 
             // VPN take, place and return; cannot carry both a sensor and a VPN
             Assert.True(v.Validate(new RequestMsg { Action = RemoteAction.VpnTake, Light = 0 }, obs, GuardCtx(pos), 1, g, b).Accepted);
