@@ -16,6 +16,22 @@ namespace WTTG2MP.Core.Config
         public const string PageGround = "Lobby & street";
         public const string PageStairs = "Stairs";
 
+        /// <summary>WTTG2+ only (plus-plan P1): moving camera inside the elevator cabin, mounted on page Floors.</summary>
+        public const string ElevatorCameraName = "Elevator";
+        public const float ElevatorCamOffsetX = -0.60f;
+        public const float ElevatorCamOffsetY = 0.95f;
+        public const float ElevatorCamOffsetZ = 0.55f;
+
+        /// <summary>Builds the dynamic WTTG2+ elevator cabin camera at <paramref name="cabinY"/> on <paramref name="floor"/>.</summary>
+        public static AnchorSpec ElevatorCamera(float cabinY, int floor)
+        {
+            return new AnchorSpec(ElevatorCameraName,
+                State.BuildingState.ElevatorShaftX + ElevatorCamOffsetX,
+                cabinY + ElevatorCamOffsetY,
+                State.BuildingState.ElevatorShaftZ + ElevatorCamOffsetZ,
+                22f, 125f, 90f, floor, CameraPower.Building, PageFloors);
+        }
+
         /// <summary>Written at the top of the camera file; marks the format with floors, power and pages.</summary>
         public const string FormatMark = "format 2";
 

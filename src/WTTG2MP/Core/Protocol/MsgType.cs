@@ -38,6 +38,8 @@ namespace WTTG2MP.Core.Protocol
         PcState = 0x2A,
         /// <summary>Mode A: the delivered boxes, the motion sensors and the doll maker's marker as the guard's world must show them.</summary>
         GuardWorld = 0x2B,
+        /// <summary>WTTG2+ P1 (protocol 1.17): the elevator, keypad, killed lights, WTTG2+ physical items and remote VPNs.</summary>
+        BuildingState = 0x2C,
 
         // 0x40-0x5F threats (M3: events for the operator's log; the banner itself follows the enemy mutex)
         ThreatEvent = 0x40,
@@ -169,9 +171,12 @@ namespace WTTG2MP.Core.Protocol
         /// 16 = the director's "Slow internet" card (DirectorCard value 13, shown in every DirectorState's card list and playable
         /// in mode D's attack window too; an older director or versus guest would reject the unknown card) and the "on The Rule Of
         /// Three" refusal reason (DirectorReason value 40: Blackout is refused while the hacker is at the PC on that site; an older
-        /// director or versus guest would reject the unknown reason). Both need a 1.16 guest in modes B and D.
+        /// director or versus guest would reject the unknown reason). Both need a 1.16 guest in modes B and D;
+        /// 17 = WTTG2+ building sync (P1): BuildingState (0x2C) carries the elevator, keypad, killed lights, WTTG2+ items and
+        /// remote VPNs; new guard requests (ElevatorCall/Ride, KeypadLock, RouterToggle/Restart, VpnTake/Place/Return). Only Guard
+        /// mode on WTTG2+ requires 1.17 (older Operator/Director guests skip unknown message 0x2C).
         /// </summary>
-        public const ushort ProtoMinor = 16;
+        public const ushort ProtoMinor = 17;
         public const int DefaultPort = 26950;
         /// <summary>Largest accepted frame payload; larger is a protocol error.</summary>
         public const int MaxFrameBytes = 1024 * 1024;
@@ -208,13 +213,16 @@ namespace WTTG2MP.Core.Protocol
         }
 
         /// <summary>
-        /// The same for a host on WTTG2+: every mode needs 1.15 there. An older guest drops the connection at the first new enemy and
-        /// runs that mod's killers in its own world (plus-plan section 1). Modes with a higher minimum keep it (mode B and D: 1.16).
+        /// The same for a host on WTTG2+: every mode needs at least 1.15 there. An older guest drops the connection at the first
+        /// new enemy and runs that mod's killers in its own world (plus-plan section 1). Guard mode needs 1.17 so the guard's
+        /// elevator, keypad, router and VPN clicks go through the host instead of desyncing locally; modes B and D keep 1.16.
         /// </summary>
         public static ushort RequiredGuestMinor(ModeId mode, bool anomalies, bool plus)
         {
             ushort needed = RequiredGuestMinor(mode, anomalies);
-            return plus ? (ushort)System.Math.Max(15, (int)needed) : needed;
+            if (!plus) return needed;
+            ushort plusFloor = mode == ModeId.Guard ? (ushort)17 : (ushort)15;
+            return (ushort)System.Math.Max((int)plusFloor, (int)needed);
         }
 
         public static string ModeName(ModeId mode, bool anomalies)

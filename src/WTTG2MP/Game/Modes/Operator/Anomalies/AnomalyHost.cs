@@ -214,6 +214,17 @@ namespace WTTG2MP.Game.Modes.Operator.Anomalies
             if (Time.realtimeSinceStartup - blockedAt > 0.5f) ReadBlocked();
             world.FigureBlocked = area => blocked.Contains(area);
             world.DoorClosed = DoorClosed;
+            world.TargetActive = TargetActive;
+        }
+
+        /// <summary>False when a prop/door/lamp target's scene object was disabled (e.g. WTTG2+ Christmas event disables coffeeTable).</summary>
+        bool TargetActive(string key)
+        {
+            if (GameCompat.Plus && BuildingObjects.HostIsElevatorMoving()) return true; // WTTG2+ temporarily hides hallways mid-ride
+            AnomalyTarget t = catalog != null ? catalog.Get(key) : null;
+            if (t == null || string.IsNullOrEmpty(t.Path)) return true;
+            GameObject go = PropResolver.Find(t.Path);
+            return go != null && go.activeInHierarchy;
         }
 
         void MapSwitches(HostWorldSync sync)

@@ -642,12 +642,14 @@ namespace WTTG2MP.Game.Smoke
             s.StartJoin("127.0.0.1:" + UnusedPort, "", plugin.Lobby.EffectiveName, ModeId.GhostTest, 600);
             report.Add("guest_session_active", s.IsGuestActive && SaveGuard.Blocked, s.StatusText);
 
-            if (TitleMainMenuHook.Ins == null || AccessTools.Method(typeof(TitleMainMenuHook), "continueAction") == null)
+            System.Reflection.FieldInfo titleInsField = AccessTools.Field(typeof(TitleMainMenuHook), "Ins");
+            object titleIns = titleInsField != null ? titleInsField.GetValue(null) : null;
+            if (titleIns == null || AccessTools.Method(typeof(TitleMainMenuHook), "continueAction") == null)
             {
                 report.Add("continue_button_handler_found", false, "TitleMainMenuHook.Ins or continueAction missing");
                 yield break;
             }
-            Traverse.Create(TitleMainMenuHook.Ins).Method("continueAction").GetValue(); // what the Continue button does
+            Traverse.Create(titleIns).Method("continueAction").GetValue(); // what the Continue button does
             float t0 = Time.realtimeSinceStartup;
             w = Wait(() => GameBridge.Phase == GamePhase.Live, 240f, r => ok = r);
             while (w.MoveNext()) yield return null;

@@ -96,6 +96,7 @@ namespace WTTG2MP.Core.Protocol
                 case MsgType.Actors: return new ActorsMsg();
                 case MsgType.PcState: return new PcStateMsg();
                 case MsgType.GuardWorld: return new GuardWorldMsg();
+                case MsgType.BuildingState: return new BuildingStateMsg();
                 case MsgType.Request: return new RequestMsg();
                 case MsgType.RequestResult: return new RequestResultMsg();
                 case MsgType.AnomalySpawn: return new AnomalySpawnMsg();

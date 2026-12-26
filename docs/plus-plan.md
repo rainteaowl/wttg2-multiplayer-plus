@@ -197,10 +197,12 @@ unit tests and the hook check on both games.
 - **Test:** 45 minutes in Operator and Director. The host meets at least two new killers; the guest stays connected, spawns none
   of its own, and shows a text such as "Tanner is here" even though he is still invisible.
 
-### P1. The building (M)
+### P1. The building (M) - built, not yet played (R161)
 
-- Elevator (position, doors, light, who rides), keypad, new doors and lights, the changed rooms in the camera list and map.
-- The new items as far as the other player can see or carry them; deliveries in Guard mode.
+- Elevator (position, doors, light, who rides; 1-in-100 death ride off in multiplayer), keypad, killed lights, dynamic
+  elevator camera and map indicator, and inactive-prop checks for Operator + anomalies.
+- WTTG2+ physical items (sulphur, router, tarot deck, hallway camera, strong flashlight, remote VPNs levels 1-3) and
+  Guard mode deliveries and interactions.
 - **Test:** both ride and call the elevator, the keypad agrees on both PCs, the cameras cover the changed rooms.
 
 ### P2. The enemies become visible (L, one step per enemy)

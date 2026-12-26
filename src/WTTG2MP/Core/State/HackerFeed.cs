@@ -32,6 +32,7 @@ namespace WTTG2MP.Core.State
         PcState lastPc;
         OperatorState lastOp;
         GuardWorldState lastWorld;
+        BuildingState lastBuilding;
         string clock = "";
 
         /// <summary>Oldest first.</summary>
@@ -48,6 +49,7 @@ namespace WTTG2MP.Core.State
             lastPc = null;
             lastOp = null;
             lastWorld = null;
+            lastBuilding = null;
             clock = "";
         }
 
@@ -117,6 +119,31 @@ namespace WTTG2MP.Core.State
             }
         }
 
+        /// <summary>WTTG2+ building changes: keypad code and lock state (so the guard knows the code), router jam and new gear.</summary>
+        public void OnBuilding(BuildingState n)
+        {
+            if (n == null) return;
+            BuildingState o = lastBuilding;
+            lastBuilding = n.Clone();
+            if (o == null)
+            {
+                if (n.KeypadOwned && n.KeypadCode >= 0)
+                    Add("Keypad active (code " + n.KeypadCode.ToString("D5", CultureInfo.InvariantCulture) + ")", false);
+                return;
+            }
+            if (n.KeypadOwned && !o.KeypadOwned)
+                Add("Keypad installed" + (n.KeypadCode >= 0 ? " (code " + n.KeypadCode.ToString("D5", CultureInfo.InvariantCulture) + ")" : ""), false);
+            else if (n.KeypadOwned && n.KeypadCode != o.KeypadCode && n.KeypadCode >= 0)
+                Add("Keypad code changed: " + n.KeypadCode.ToString("D5", CultureInfo.InvariantCulture), false);
+            if (n.KeypadOwned && n.KeypadLocked != o.KeypadLocked)
+                Add(n.KeypadLocked ? "Keypad locked" : "Keypad unlocked", false);
+            if (n.RouterOwned && !o.RouterOwned) Add("The hacker installed the router", false);
+            if (n.RouterOwned && n.RouterJammed && !o.RouterJammed) Add("The router is jammed!", true);
+            else if (n.RouterOwned && !n.RouterJammed && o.RouterJammed) Add("The router is back online", false);
+            if (n.SecCamOwned && !o.SecCamOwned) Add("Hallway security camera installed", false);
+            if (n.StrongFlashlightOwned && !o.StrongFlashlightOwned) Add("Strong flashlight unlocked", false);
+        }
+
         static string Coins(float c) { return c.ToString("0", CultureInfo.InvariantCulture); }
 
         static string Net(string n) { return string.IsNullOrEmpty(n) ? "a network" : n; }
@@ -133,6 +160,14 @@ namespace WTTG2MP.Core.State
                 case 4: return "police scanner";
                 case 5: return "floppy disk";
                 case 6: return "Blue Whisper";
+                case 7: return "remote VPN level 2";
+                case 8: return "remote VPN level 3";
+                case 9: return "sulphur";
+                case 10: return "router";
+                case 11: return "tarot cards";
+                case 12: return "surveillance camera";
+                case 13: return "security keypad";
+                case 14: return "strong flashlight";
                 default: return "product " + p;
             }
         }

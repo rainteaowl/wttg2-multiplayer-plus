@@ -203,13 +203,13 @@ namespace WTTG2MP.Core.Tests
             Assert.True(RequestValidator.GuardMay(RemoteAction.ToggleLight));
             Assert.True(RequestValidator.GuardMay(RemoteAction.BreakerOn));
             Assert.False(RequestValidator.GuardMay(RemoteAction.FakeKnock));
-            Assert.Equal(RequestReason.UnknownAction, v.Validate(new RequestMsg { Action = (RemoteAction)17 }, world, ctx, 100, guard).Reason);
+            Assert.Equal(RequestReason.UnknownAction, v.Validate(new RequestMsg { Action = (RemoteAction)((byte)RemoteAction.VpnReturn + 1) }, world, ctx, 100, guard).Reason);
         }
 
         [Fact]
         public void Every_guard_action_and_reason_has_a_text()
         {
-            for (RemoteAction a = RemoteAction.DoorUse; a <= RemoteAction.MarkerPlace; a++)
+            for (RemoteAction a = RemoteAction.DoorUse; a <= RemoteAction.VpnReturn; a++)
                 Assert.NotEqual("unknown action", RequestValidator.ActionText(a));
             for (RequestReason r = RequestReason.Locked; r <= RequestReason.NotGuard; r++)
                 Assert.NotEqual("refused", RequestValidator.Describe(r));

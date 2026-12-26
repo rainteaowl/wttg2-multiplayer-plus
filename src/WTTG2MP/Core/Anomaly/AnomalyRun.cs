@@ -89,6 +89,7 @@ namespace WTTG2MP.Core.Anomaly
                 if (!a.Acked && w.Now - a.SpawnedAt > AckTimeout) Remove(a, ClearCause.Void, w.Now, events, "no acknowledgement");
                 else if (a.Reported && w.Now - a.ReportedAt > FadeAfter) Remove(a, ClearCause.Faded, w.Now, events, null);
                 else if (a.Info.Type == AnomalyType.Door && w.DoorClosed != null && !w.DoorClosed(a.Info.Target)) Remove(a, ClearCause.Void, w.Now, events, "the door opened");
+                else if (w.TargetActive != null && !w.TargetActive(a.Info.Target)) Remove(a, ClearCause.Void, w.Now, events, "the object is gone");
                 else if (a.Info.Type == AnomalyType.Figure && w.FigureBlocked != null && w.FigureBlocked(a.Info.Area)) Remove(a, ClearCause.Void, w.Now, events, "a real threat or the hacker is there");
                 else if (a.Info.Type == AnomalyType.CameraFault && !Catalog.HasSignal(a.Cameras.Length > 0 ? a.Cameras[0] : "", w.PowerOn)) Remove(a, ClearCause.Void, w.Now, events, "the camera lost power");
             }

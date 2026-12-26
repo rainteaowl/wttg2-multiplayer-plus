@@ -62,6 +62,8 @@ namespace WTTG2MP.Game.Avatar
         /// <param name="peerIsHost">The avatar shows the host (the hacker's look) or the guest (the guard's).</param>
         /// <summary>Mode A (M6): the guard is down or respawning (not in the world): the host shows no guard.</summary>
         public bool Hidden { get; set; }
+        /// <summary>WTTG2+ P1: the peer owns the Strong Flashlight (brighter, longer beam on the avatar).</summary>
+        public bool PeerStrongFlashlight { get; set; }
 
         public void Update(double now, bool sessionLive, string peerName, bool peerIsHost)
         {
@@ -76,6 +78,7 @@ namespace WTTG2MP.Game.Avatar
             if (Live() == null) ghost = Create(peerName, peerIsHost);
             ghost.SetVisible(true);
             ghost.SetName(peerName);
+            ghost.SetStrongTorch(PeerStrongFlashlight);
             // the operator sees the other player only through security cameras: no name tag on a CCTV picture
             Plugin pl = Plugin.Instance;
             FaceBlurRenderer.LabelsHidden = pl != null && pl.OperatorGuest != null && pl.OperatorGuest.Engaged;

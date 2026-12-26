@@ -133,7 +133,8 @@ namespace WTTG2MP.Game.Mirror
                 LightTrigger l = kv.Value;
                 if (l == null) continue;
                 s.Lights[kv.Key] = l.LightsAreOn;
-                if (LightBusy(l)) obs.BusyLights.Add(kv.Key);
+                // WTTG2+ ElectricLightManager moves killed apartment switches to y = -200; treat them as permanently busy.
+                if (LightBusy(l) || l.transform.position.y < -100f) obs.BusyLights.Add(kv.Key);
             }
         }
 

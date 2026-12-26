@@ -160,6 +160,13 @@ namespace WTTG2MP.Game.Avatar
             if (label != null) label.SetVisible(visible && !hidden);
         }
 
+        public void SetStrongTorch(bool strong)
+        {
+            if (torch == null) return;
+            torch.range = strong ? 30f : 12f;
+            torch.intensity = strong ? 1.8f : 1.2f;
+        }
+
         public bool FaceBox(out Vector3 center, out Quaternion rotation, out Vector3 half)
         {
             center = head.position;

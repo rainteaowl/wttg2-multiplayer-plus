@@ -58,6 +58,9 @@ namespace WTTG2MP.Game.UI
         readonly List<AreaLabelView> areaLabels = new List<AreaLabelView>();
         readonly List<UiRect> markerRects = new List<UiRect>();
         RectTransform markerLayer, spotLayer;
+        RectTransform elevatorRt;
+        Image elevatorBox;
+        UTip elevatorTip;
         readonly List<SpotPinView> spotPins = new List<SpotPinView>();
         int spotPinsVersion = -1;
         List<MapMarker> shownMarkers;
@@ -197,6 +200,24 @@ namespace WTTG2MP.Game.UI
             Ui.SetActive(spotLayer, false);
             markerLayer = Ui.Rect(canvas, "Markers");
             Ui.Fill(markerLayer);
+            // WTTG2+ elevator cabin indicator in the west shaft (shown only when the host reports an elevator).
+            elevatorRt = Ui.Place(Ui.Rect(canvas, "ElevatorCar"), 0f, 0f, 14f, 14f);
+            elevatorBox = Ui.Image(elevatorRt, "Box", UiTheme.Panel(2), UiTheme.C(Palette.SlotAccent), true);
+            Ui.Fill(elevatorBox.rectTransform);
+            Text el = Ui.Text(elevatorRt, "E", "E", 10, UiTheme.C(Palette.SlotTextOnAccent), TextAnchor.MiddleCenter, FontRole.Mono);
+            el.fontStyle = FontStyle.Bold;
+            Ui.Fill(el.rectTransform);
+            Button eb = elevatorRt.gameObject.AddComponent<Button>();
+            eb.targetGraphic = elevatorBox;
+            eb.colors = Ui.Tints();
+            eb.navigation = new Navigation { mode = Navigation.Mode.None };
+            eb.onClick.AddListener(() =>
+            {
+                UiRoot.Unfocus();
+                if (op.ElevatorCameraIndex >= 0) op.Select(op.ElevatorCameraIndex);
+            });
+            elevatorTip = UTip.On(elevatorBox.gameObject, "Elevator");
+            Ui.SetActive(elevatorRt, false);
             PlaceAreaLabels();
 
             // Legend under the map.
@@ -391,6 +412,27 @@ namespace WTTG2MP.Game.UI
             }
         }
 
+        /// <summary>Updates the WTTG2+ elevator cabin indicator on the west shaft of the map.</summary>
+        void TickElevatorMap(bool texts)
+        {
+            if (elevatorRt == null) return;
+            BuildingState b = op.Building;
+            bool on = b != null && b.ElevatorPresent;
+            Ui.SetActive(elevatorRt, on);
+            if (!on) return;
+            float u = op.Map.MapX(BuildingState.ElevatorShaftX, false);
+            float v = op.Map.MapYInStairwell(b.ElevatorY);
+            Ui.Place(elevatorRt, u - 7f, v - 7f, 14f, 14f);
+            PaletteSlot slot = b.ElevatorMoving ? Palette.SlotCaution : op.Selected == op.ElevatorCameraIndex ? Palette.SlotSelected : Palette.SlotAccent;
+            Ui.Tint(elevatorBox, UiTheme.C(slot));
+            if (texts && elevatorTip != null)
+            {
+                string state = b.ElevatorMoving ? "moving to floor " + b.ElevatorTargetFloor : "floor " + b.ElevatorFloor;
+                string rider = b.ElevatorRider != ElevatorRider.None ? ", riding: " + b.ElevatorRider.ToString().ToLowerInvariant() : "";
+                elevatorTip.Text = "Elevator (" + state + rider + ")" + (op.ElevatorCameraIndex >= 0 ? "\nclick to watch cabin camera" : "");
+            }
+        }
+
         /// <summary>The screen point of a cult spot's pin (smoke); zero when it is not on the map.</summary>
         public Vector2 SpotPinScreenPoint(byte index)
         {
@@ -488,6 +530,7 @@ namespace WTTG2MP.Game.UI
                 Ui.Tint(markerViews[i].Dot, m.IsThreat && blink ? UiTheme.Custom(Color.white) : UiTheme.C(Palette.MarkerSlot(m.Kind)));
             }
             TickSpotPins();
+            TickElevatorMap(texts);
             if (!texts) return;
             int threats = 0;
             foreach (MapMarker m in ms) if (m.IsThreat) threats += m.Count;
