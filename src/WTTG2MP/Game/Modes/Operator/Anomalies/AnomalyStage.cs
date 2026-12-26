@@ -437,7 +437,8 @@ namespace WTTG2MP.Game.Modes.Operator.Anomalies
                 case AnomalyType.Light:
                 {
                     GameObject go = PropResolver.Find(t.Path);
-                    Light l = go != null ? go.GetComponent<Light>() : null;
+                    if (go == null || !go.activeInHierarchy) return "no active lamp at " + t.Path;
+                    Light l = go.GetComponent<Light>();
                     if (l == null) return "no lamp at " + t.Path;
                     r.Pieces.Add(new LightPiece { Light = l, Variant = a.Variant, Seed = a.Seed, OriginalColor = l.color });
                     return null;
@@ -498,7 +499,7 @@ namespace WTTG2MP.Game.Modes.Operator.Anomalies
         string Hide(Rendered r, AnomalyTarget t)
         {
             GameObject go = PropResolver.Find(t.Path);
-            if (go == null) return "no object at " + t.Path;
+            if (go == null || !go.activeInHierarchy) return "no active object at " + t.Path;
             var h = new HidePiece();
             h.Renderers.AddRange(RenderersOf(go));
             if (h.Renderers.Count == 0) return "no renderer at " + t.Path;
@@ -515,7 +516,7 @@ namespace WTTG2MP.Game.Modes.Operator.Anomalies
         string Tint(Rendered r, AnomalyTarget t, System.Random rng)
         {
             GameObject go = PropResolver.Find(t.Path);
-            if (go == null) return "no object at " + t.Path;
+            if (go == null || !go.activeInHierarchy) return "no active object at " + t.Path;
             var piece = new MaterialPiece();
             Color tint = Tints[rng.Next(Tints.Length)];
             int changed = 0;
@@ -550,7 +551,7 @@ namespace WTTG2MP.Game.Modes.Operator.Anomalies
         {
             AnomalyInfo a = r.Info;
             GameObject go = PropResolver.Find(t.Path);
-            if (go == null) return "no object at " + t.Path;
+            if (go == null || !go.activeInHierarchy) return "no active object at " + t.Path;
             List<Renderer> originals = RenderersOf(go);
             if (originals.Count == 0) return "no renderer at " + t.Path;
             Bounds b;

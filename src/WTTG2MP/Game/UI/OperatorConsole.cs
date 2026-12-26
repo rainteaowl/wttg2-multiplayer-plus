@@ -219,7 +219,9 @@ namespace WTTG2MP.Game.UI
             shownMarkers = null;
             spotPins.Clear(); // their objects went with the old layer
             spotPinsVersion = -1;
-            spotLayer = markerLayer = null;
+            spotLayer = markerLayer = elevatorRt = null;
+            elevatorBox = null;
+            elevatorTip = null;
             siteRows.Clear();
             visitRows.Clear();
             typeButtons.Clear();

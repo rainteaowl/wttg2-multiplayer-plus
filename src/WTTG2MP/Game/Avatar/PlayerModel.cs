@@ -456,6 +456,13 @@ namespace WTTG2MP.Game.Avatar
             if (label != null) label.SetVisible(Visible && !hidden);
         }
 
+        public void SetStrongTorch(bool strong)
+        {
+            if (torch == null) return;
+            torch.range = strong ? 30f : 12f;
+            torch.intensity = strong ? 1.8f : 1.2f;
+        }
+
         void Show(bool on)
         {
             if (renderers == null) return;

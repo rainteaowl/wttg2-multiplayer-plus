@@ -116,6 +116,9 @@ namespace WTTG2MP.Game.Modes.Guard
                 case MsgType.OperatorState:
                     feed.OnOperator(((OperatorStateMsg)msg).State);
                     break;
+                case MsgType.BuildingState:
+                    feed.OnBuilding(((BuildingStateMsg)msg).State);
+                    break;
                 case MsgType.RequestResult:
                     OnResult((RequestResultMsg)msg);
                     break;
@@ -212,6 +215,17 @@ namespace WTTG2MP.Game.Modes.Guard
             Send(a, slot, null, new Vec3(pos.x, pos.y, pos.z), new Vec3(rot.x, rot.y, rot.z), (byte)StateManager.PlayerLocation);
         }
 
+        public void RequestVpn(RemoteVPNObject v, RemoteAction a, Vector3 pos, Vector3 rot)
+        {
+            int slot = BuildingObjects.VpnSlotOf(v);
+            if (slot < 0)
+            {
+                Notice("That remote VPN is not the hacker's");
+                return;
+            }
+            Send(a, slot, null, new Vec3(pos.x, pos.y, pos.z), new Vec3(rot.x, rot.y, rot.z), (byte)StateManager.PlayerLocation);
+        }
+
         bool Send(RemoteAction a, int arg, string door, Vec3 pos, Vec3 rot, byte location)
         {
             MpSession s = Plugin.Instance.Session;
@@ -259,12 +273,17 @@ namespace WTTG2MP.Game.Modes.Guard
                     case RemoteAction.SensorTake: view.PendingTake = r.Light; break;
                     case RemoteAction.MarkerTake: view.PendingMarkerTake = true; break;
                     case RemoteAction.MarkerPlace: view.PendingMarkerUnit = r.Light; break;
+                    case RemoteAction.VpnTake:
+                        if (Plugin.Instance.BuildingGuest != null) Plugin.Instance.BuildingGuest.SetPendingVpnTake(r.Light);
+                        break;
                 }
                 return;
             }
             ResultsRefused++;
             if (res.Reason == RequestReason.Locked && door != null) PlayLocked(door);
             if (r.Action == RemoteAction.SensorPlace || r.Action == RemoteAction.SensorReturn) GuardObjects.StillCarried();
+            if (r.Action == RemoteAction.VpnPlace || r.Action == RemoteAction.VpnReturn) BuildingObjects.GuestStillCarriesVpn();
+            if (r.Action == RemoteAction.KeypadLock) BuildingObjects.ResetKeypadDisplay();
             Notice(Capital(RequestValidator.ActionText(r.Action)) + ": " + RequestValidator.Describe(res.Reason) + (string.IsNullOrEmpty(res.Detail) ? "" : " (" + res.Detail + ")"));
         }
 

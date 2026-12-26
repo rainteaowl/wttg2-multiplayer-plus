@@ -33,6 +33,8 @@ namespace WTTG2MP.Game
         internal GhostManager Ghosts;
         internal HostWorldSync HostSync;
         internal GuestMirror GuestMirror;
+        internal HostBuildingSync BuildingHost;
+        internal GuestBuildingMirror BuildingGuest;
         internal ThreatActorsHost ActorsHost;
         internal ThreatActorsGuest ActorsGuest;
         internal MirrorOverlay MirrorOverlay;
@@ -90,6 +92,8 @@ namespace WTTG2MP.Game
             Ghosts = new GhostManager();
             HostSync = new HostWorldSync();
             GuestMirror = new GuestMirror();
+            BuildingHost = new HostBuildingSync();
+            BuildingGuest = new GuestBuildingMirror();
             ActorsHost = new ThreatActorsHost();
             ActorsGuest = new ThreatActorsGuest();
             MirrorOverlay = new MirrorOverlay(this);
@@ -154,6 +158,7 @@ namespace WTTG2MP.Game
             Session.AvatarReceived += m => { if (Session.Role == Role.Host) CoopHost.OnAvatar(m); };
             Session.PeerGone += () => Ghosts.Reset();
             Session.PeerGone += () => GuestMirror.Reset();
+            Session.PeerGone += () => BuildingGuest.Reset();
             Session.PeerGone += () => ActorsGuest.Reset();
             Session.PeerGone += () => { if (Session.Role != Role.Guest) GuardHost.OnPeerGone(); };
             Session.PeerGone += () => GuardGuest.Reset();
@@ -161,6 +166,7 @@ namespace WTTG2MP.Game
             Session.PeerGone += () => DirectorGuest.Reset();
             Session.PeerGone += () => Versus.OnPeerGone();
             Session.GuestReady += () => HostSync.OnGuestReady();
+            Session.GuestReady += () => BuildingHost.OnGuestReady();
             Session.GuestReady += () => ActorsHost.OnGuestReady();
             Session.GuestReady += () => OperatorHost.OnGuestReady();
             Session.GuestReady += () => AnomalyHost.OnGuestReady();
@@ -210,6 +216,7 @@ namespace WTTG2MP.Game
                 AutoStart();
                 Session.Tick();
                 HostSync.Update(Session);
+                BuildingHost.Update(Session, Ghosts, GuardHost.GuardVpn);
                 ActorsHost.Update(Session);
                 OperatorHost.Update(Session, HostSync);
                 GuardHost.Update(Session, HostSync);
@@ -222,6 +229,7 @@ namespace WTTG2MP.Game
                 SyncAnomalySettings();
                 Cheats.Update();
                 GuestMirror.Update(Session.IsGuestActive && !Session.OwnsWorld); // a versus guest's world is no mirror
+                BuildingGuest.Update(Session, GuestMirror);
                 ActorsGuest.Update(GuestMirror);
                 OperatorGuest.Update(Session, GuestMirror);
                 GuardGuest.Update(Session, GuestMirror);
@@ -334,6 +342,7 @@ namespace WTTG2MP.Game
             if (Session.Role != Role.Guest) return;
             Cheats.Handle(msg);
             GuestMirror.Handle(msg);
+            BuildingGuest.Handle(msg);
             ActorsGuest.Handle(msg);
             OperatorGuest.Handle(msg);
             GuardGuest.Handle(Session, msg);

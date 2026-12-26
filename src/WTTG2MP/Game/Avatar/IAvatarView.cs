@@ -21,6 +21,9 @@ namespace WTTG2MP.Game.Avatar
         /// <summary>Hides the name tag (on security camera pictures a CCTV picture has no name tags; decisions R86).</summary>
         void SetLabelHidden(bool hidden);
 
+        /// <summary>WTTG2+ P1: upgrades the peer's flashlight beam when the hacker owns the Strong Flashlight.</summary>
+        void SetStrongTorch(bool strong);
+
         /// <summary>
         /// The face's box (centre, rotation, half sizes in metres) for the security cameras' privacy blur; false while
         /// nothing is shown.

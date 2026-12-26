@@ -55,6 +55,38 @@ namespace WTTG2MP.Game.Smoke
             }
             IEnumerator none = EnemyStep("no_enemy", 0, 1f);
             while (none.MoveNext()) yield return null;
+
+            // P1 building checks (Casual mode has the interactive elevator; also check keypad, sulphur and strong flashlight)
+            if (plugin.BuildingHost != null && plugin.BuildingHost.HasWorld)
+            {
+                report.Add("elevator_present", plugin.BuildingHost.Current.ElevatorPresent, "floor " + plugin.BuildingHost.Current.ElevatorFloor);
+                if (plugin.BuildingHost.Current.ElevatorPresent)
+                {
+                    BuildingObjects.HostCallElevator(6);
+                    w = Wait(() => !BuildingObjects.HostIsElevatorMoving() && BuildingObjects.ElevatorFloor() == 6, 30f, r => ok = r);
+                    while (w.MoveNext()) yield return null;
+                    report.Add("elevator_moved_to_floor_6", ok, "floor " + BuildingObjects.ElevatorFloor());
+                    IEnumerator es = Delay(1.5f);
+                    while (es.MoveNext()) yield return null;
+                    s.SendChat("smoke:building:elev6");
+                    w = Wait(() => inbox.Count > 0 || !s.PeerConnected, 30f, r => ok = r);
+                    while (w.MoveNext()) yield return null;
+                    if (inbox.Count > 0) inbox.Dequeue();
+                }
+                if (!BuildingObjects.KeypadOwned())
+                {
+                    var buy = HarmonyLib.AccessTools.Method(GameCompat.TypeOf("KeypadManager"), "BuyKeypad");
+                    if (buy != null) buy.Invoke(null, null);
+                }
+                BuildingObjects.HostLockKeypad();
+                IEnumerator ks = Delay(1.5f);
+                while (ks.MoveNext()) yield return null;
+                s.SendChat("smoke:building:keypad:" + BuildingObjects.KeypadCode());
+                w = Wait(() => inbox.Count > 0 || !s.PeerConnected, 30f, r => ok = r);
+                while (w.MoveNext()) yield return null;
+                if (inbox.Count > 0) inbox.Dequeue();
+            }
+
             IEnumerator d = Delay(60f);
             while (d.MoveNext()) yield return null;
             report.Add("guest_stayed_connected", s.PeerConnected && s.Host.GuestReady, s.StatusText);
@@ -109,6 +141,24 @@ namespace WTTG2MP.Game.Smoke
                     while (c.MoveNext()) yield return null;
                     string wanted = EnemySet.PlusBanner(gm.Mirror.Target.AllEnemies), banner = plugin.OperatorGuest.Banner;
                     report.Add("banner_" + name, wanted == null || (banner != null && banner.Contains(wanted)), banner ?? "no banner");
+                }
+                else if (line == "smoke:building:elev6")
+                {
+                    bool elevOk = false;
+                    IEnumerator ew = Wait(() => BuildingObjects.ElevatorFloor() == 6 && plugin.BuildingGuest != null && plugin.BuildingGuest.Target != null && plugin.BuildingGuest.Target.ElevatorFloor == 6, 15f, r => elevOk = r);
+                    while (ew.MoveNext()) yield return null;
+                    report.Add("guest_elevator_floor_6", elevOk, "floor " + BuildingObjects.ElevatorFloor());
+                    s.SendChat("smoke:building:ack");
+                }
+                else if (line.StartsWith("smoke:building:keypad:", System.StringComparison.Ordinal))
+                {
+                    int expectedCode;
+                    int.TryParse(line.Substring("smoke:building:keypad:".Length), out expectedCode);
+                    bool kpOk = false;
+                    IEnumerator kw = Wait(() => BuildingObjects.KeypadOwned() && BuildingObjects.KeypadDoorLocked() && BuildingObjects.KeypadCode() == expectedCode, 15f, r => kpOk = r);
+                    while (kw.MoveNext()) yield return null;
+                    report.Add("guest_keypad_synced", kpOk, "owned=" + BuildingObjects.KeypadOwned() + " locked=" + BuildingObjects.KeypadDoorLocked() + " code=" + BuildingObjects.KeypadCode());
+                    s.SendChat("smoke:building:ack");
                 }
                 else if (line == "smoke:done") done = true;
                 w = Wait(() => inbox.Count > 0 || !s.IsGuestActive, 180f, r => ok = r);

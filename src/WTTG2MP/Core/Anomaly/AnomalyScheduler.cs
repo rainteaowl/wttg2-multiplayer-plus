@@ -26,6 +26,8 @@ namespace WTTG2MP.Core.Anomaly
         public Func<string, bool> FigureBlocked;
         /// <summary>A door target is closed in the host's world; null = all closed.</summary>
         public Func<string, bool> DoorClosed;
+        /// <summary>A target's world object is active in the host's scene (e.g. false for props disabled by WTTG2+ events); null = all active.</summary>
+        public Func<string, bool> TargetActive;
 
         /// <summary>0 at 10 PM, 1 at 4 AM (the game's hour index counts 10 for 10 PM and 16 for 4 AM).</summary>
         public double NightFraction
@@ -191,6 +193,7 @@ namespace WTTG2MP.Core.Anomaly
                     if (!AnySignal(t, w.PowerOn)) continue;
                     if (type == AnomalyType.Figure && w.FigureBlocked != null && w.FigureBlocked(t.Area)) continue;
                     if (type == AnomalyType.Door && w.DoorClosed != null && !w.DoorClosed(t.Key)) continue;
+                    if (w.TargetActive != null && !w.TargetActive(t.Key)) continue;
                     if (type == AnomalyType.Changed && !w.Lit(t.Area)) continue;
                     string extra = "";
                     if (type == AnomalyType.Extra)

@@ -3156,3 +3156,44 @@ every console, the Assistant, the director's summary and the rival panel read). 
   and reports from the clone; `ColorWheelTests` covers the reused buffer; `BuildingTests` covers every default camera
   icon click, the Stairwell/Stairs floor 8 separation and the formatted camera-file upgrades. Smoke runs `ui` and
   `anomaly` pass on 23 Dec 2026 (docs/playtests.md).
+
+### R161. WTTG2+ building sync: P1 of `plus-plan.md` (26 Dec 2026, protocol 1.17)
+- **Building state (`MsgType.BuildingState`, `0x2C`).** A single WTTG2+-only message (`Core/State/BuildingState.cs`,
+  `Core/Protocol/BuildingMessages.cs`) carries the elevator (cabin Y, current and target floor, cabin door angle and
+  visibility, cabin light, moving state, riders, six floor impostor doors), the main-door keypad (`Owned`, `Locked`,
+  5-digit `Code`), apartment light switches killed by `ElectricLightManager` (5-bit mask), physical WTTG2+ apartment
+  items (sulphur box count, router owned/active/channel/jammed, tarot deck owned/on table/cards remaining, hallway
+  security camera, strong flashlight) and all five remote VPN slots (levels 1-3, home/placed/carried).
+  `BuildingStateSender` sends a full state on `Ready`, sends immediately on any discrete change, and rate-limits
+  continuous elevator motion to 20 Hz. On the original game none of this runs or is sent.
+- **Elevator.** In multiplayer, `CustomElevatorManager.ButtonPressed` skips the 1-in-100 random death ride (`plus-plan.md`
+  section 9 question 3 default) and avoids locking the button trigger when the current floor is pressed; single player is
+  untouched. In Guard mode, clicking a hallway call button (`CallToElevator.CallElevator`) or an interior floor button
+  sends `RemoteAction.ElevatorCall` / `RemoteAction.ElevatorRide` to the host. When the guard rides alone the host moves
+  the cabin without pulling the hacker's `roamController`; if both stand inside (`BuildingState.IsInsideElevator`), both
+  ride together. On the guest, `GuestBuildingMirror` parents `roamController` to the cabin while it moves if the guard is
+  inside, and always unparents and unlocks on arrival or disconnect.
+- **Keypad, killed lights, items and deliveries.** The guest mirrors `KeypadManager` (`BuyKeypad`, `Code`, `DevTriggerAction`),
+  `LightTrigger.KILLLIGHT` (killed switches are also marked busy in `WorldObjects.Read`), `SulphurPackageObject`,
+  `RouterBehaviour` (with `RouterBehaviour.Update` added to the guest kill-switch), `TarotCardsBehaviour` /
+  `TarotCardPullAnim` / `TarotRefiller`, `CamHookBehaviour.InstallCamera`, `FlashLightBehaviour` (strong beam on the peer
+  avatar and the guard's flashlight) and `RemoteVPNObject` (with `RemoteVPNObject.Update` added to the guest kill-switch).
+  In Guard mode, `HackerFeed.Product` names all 15 `HARDWARE_PRODUCTS` (0-14) and `HackerFeed.OnBuilding` reports the
+  keypad code, lock changes and router jams so the guard knows the current code without opening the PC. Guard clicks on
+  the keypad, router and remote VPNs go through the host (`RemoteAction.KeypadLock`, `RouterToggle`, `RouterRestart`,
+  `VpnTake`, `VpnPlace`, `VpnReturn`); tarot pulls stay hacker-only (R147).
+- **Cameras, map and anomalies.** `CameraTable.Defaults` stays at 27 cameras on the original game. When the host has
+  `GameFeatures.Elevator`, `OperatorGuest` adds a dynamic `Elevator` camera on page `Floors` whose Y and floor track the
+  cabin (`FeedRig.UpdateAnchor`), and `OperatorConsole` draws a clickable elevator cabin indicator on the west shaft of
+  the building map. For Operator + anomalies, both `AnomalyHost` (`AnomalyWorld.TargetActive`) and `AnomalyStage` skip or
+  void targets whose scene object is inactive (such as `coffeeTable` while WTTG2+'s Christmas event is active), while
+  ignoring transient hallway hides while the host rides the elevator.
+- **Protocol and hooks.** `ProtoMinor` rises to 17. Only Guard mode on a WTTG2+ host requires 1.17 (so the guard routes
+  elevator, keypad, router and VPN clicks through the host); Operator/GhostTest on WTTG2+ stay 1.15, Director/Versus stay
+  1.16, and the original game is unchanged. Every new WTTG2+ hook and reflected member is registered in `HookTargets.cs`
+  under `GameCompat.Plus`; `SmokeRunner.cs` resolves `TitleMainMenuHook.Ins` by reflection so the plugin compiles against
+  both games.
+- **Tests.** `PlusBuildingTests` (Core round-trips, wire validation, cabin bounds, sender rate limit, Guard validator
+  rules for all 8 new actions, `HackerFeed` products and building lines, elevator camera, inactive anomaly target
+  voiding, protocol 1.17 handshake) and `SmokeRunner.Plus` (elevator floor 6 and keypad lock/code checks). Not yet run
+  in the real game with two people.

@@ -51,6 +51,8 @@ namespace WTTG2MP.Game.Modes.Operator
         List<MapCameraIcon> cameraIcons = new List<MapCameraIcon>();
         CameraBoard board = new CameraBoard(new AnchorSpec[0]);
         int shownPage = -1;
+        int elevatorCamIndex = -1;
+        int elevatorCamFloor = -1;
         readonly RequestTracker tracker = new RequestTracker();
         readonly ThreatTracker threats = new ThreatTracker();
         readonly TraceWatch traceWatch = new TraceWatch();
@@ -87,7 +89,19 @@ namespace WTTG2MP.Game.Modes.Operator
         /// <summary>The hacker's-eye post-processing of the main camera, off while the console shows a CCTV picture.</summary>
         readonly List<Behaviour> postFx = new List<Behaviour>();
         public int Selected { get { return board.Selected; } }
+        public int ElevatorCameraIndex { get { return elevatorCamIndex; } }
         public IList<AnchorSpec> Anchors { get { return board.Cameras; } }
+        /// <summary>Current WTTG2+ building state (null on original game or before first message).</summary>
+        public BuildingState Building
+        {
+            get
+            {
+                if (!GameCompat.Plus || Plugin.Instance == null) return null;
+                return SoloEngaged
+                    ? (Plugin.Instance.BuildingHost != null && Plugin.Instance.BuildingHost.HasWorld ? Plugin.Instance.BuildingHost.Current : null)
+                    : (Plugin.Instance.BuildingGuest != null ? Plugin.Instance.BuildingGuest.Target : null);
+            }
+        }
         public CameraBoard Board { get { return board; } }
         public FeedRig Feeds { get { return feeds; } }
         /// <summary>"Operator + anomalies": the board, the render-scoped stage, reports and acknowledgements.</summary>
@@ -475,6 +489,7 @@ namespace WTTG2MP.Game.Modes.Operator
             if (lightLabels.Count != objects.Lights.Count) BuildLightLabels(objects);
             Cursor.visible = true;
             Cursor.lockState = CursorLockMode.None;
+            UpdateElevatorCamera();
             UpdateFeeds();
             if (markerGate.Due(Time.realtimeSinceStartup)) UpdateMarkers();
             anomalies.Update(s, board.Selected);
@@ -617,6 +632,30 @@ namespace WTTG2MP.Game.Modes.Operator
             main.fieldOfView = fov;
         }
 
+        bool HasElevatorFeature()
+        {
+            if (!GameCompat.Plus) return false;
+            MpSession s = Plugin.Instance != null ? Plugin.Instance.Session : null;
+            if (s != null && s.Role == Role.Guest && s.Guest != null && s.Guest.Welcome != null && s.Guest.Welcome.Game != null)
+                return (s.Guest.Welcome.Game.Features & GameFeatures.Elevator) != 0;
+            return (GameCompat.Capabilities().Features & GameFeatures.Elevator) != 0;
+        }
+
+        void UpdateElevatorCamera()
+        {
+            if (elevatorCamIndex < 0 || elevatorCamIndex >= board.Count) return;
+            BuildingState b = Building;
+            if (b == null || !b.ElevatorPresent) return;
+            AnchorSpec cur = board.Cameras[elevatorCamIndex];
+            float targetY = b.ElevatorY + CameraTable.ElevatorCamOffsetY;
+            bool floorChanged = b.ElevatorFloor != elevatorCamFloor;
+            if (!floorChanged && Mathf.Abs(cur.Y - targetY) < 0.01f) return;
+            cur.Y = targetY;
+            cur.Floor = b.ElevatorFloor;
+            elevatorCamFloor = b.ElevatorFloor;
+            feeds.UpdateAnchor(elevatorCamIndex, cur, floorChanged);
+        }
+
         void Engage(bool solo = false)
         {
             Camera eye;
@@ -642,11 +681,35 @@ namespace WTTG2MP.Game.Modes.Operator
             }
             else main = eye;
             List<AnchorSpec> anchors = CameraAnchors.Load();
+            elevatorCamIndex = -1;
+            elevatorCamFloor = -1;
+            if (HasElevatorFeature())
+            {
+                int existing = anchors.FindIndex(a => a != null && a.Name == CameraTable.ElevatorCameraName);
+                if (existing >= 0) elevatorCamIndex = existing;
+                else
+                {
+                    BuildingState b = Building;
+                    float y = b != null && b.ElevatorPresent ? b.ElevatorY : BuildingState.ElevatorFloorY(8);
+                    int fl = b != null && b.ElevatorPresent ? b.ElevatorFloor : 8;
+                    anchors.Add(CameraTable.ElevatorCamera(y, fl));
+                    elevatorCamIndex = anchors.Count - 1;
+                    elevatorCamFloor = fl;
+                }
+            }
             int keep = board.Count == anchors.Count ? board.Selected : 0; // the solo test comes back to the camera it left
             board = new CameraBoard(anchors);
             board.Select(keep);
             shownPage = -1;
-            cameraIcons = map.CameraIcons(anchors);
+            IList<AnchorSpec> iconAnchors = anchors;
+            if (elevatorCamIndex >= 0)
+            {
+                // The elevator cabin has its own moving indicator on the map, so skip a static floor-8 camera icon.
+                var copy = new List<AnchorSpec>(anchors);
+                copy[elevatorCamIndex] = null;
+                iconAnchors = copy;
+            }
+            cameraIcons = map.CameraIcons(iconAnchors);
             controllers.Clear();
             controllers.AddRange(UnityEngine.Object.FindObjectsOfType<baseController>());
             Relock();

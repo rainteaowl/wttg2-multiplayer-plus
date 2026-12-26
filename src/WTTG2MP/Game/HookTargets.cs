@@ -187,6 +187,8 @@ namespace WTTG2MP.Game
                 SkipPlus(l, "VoIPManager", "no phone calls of its own", "ShowVoIP");
                 SkipPlus(l, "LucasLaserManager", "no laser of its own", "SpawnLaser");
                 SkipPlus(l, "KeypadManager", "no keypad timer of its own", "Update");
+                SkipPlus(l, "RouterBehaviour", "no router jam timer of its own", "Update");
+                SkipPlus(l, "RemoteVPNObject", "mirrored remote VPNs generate no local coins", "Update");
                 SkipPlus(l, "TheSwan", "no Swan of its own", "ActivateTheSwan");
                 SkipPlus(l, "HackerManager", "no forced hacks", "ForceTwitchHack", "ForceCustomHack");
                 SkipPlus(l, "RandomDOSDrainer", "no DOS drainer of its own", "Update");
@@ -204,6 +206,82 @@ namespace WTTG2MP.Game
                     l.Add(Property(GameCompat.EventsType, f, "WTTG2+: the date events sent to the guest"));
                 l.Add(Method(GameCompat.EventsType, "SetEvents", "WTTG2+: the guest's own date events after the session"));
                 l.Add(Field(typeof(BreatherManager), "InvisiblePerson", "WTTG2+: the guard's roll brings the Breather himself"));
+
+                // WTTG2+ building sync and Guard mode interactions (plus-plan P1, R161).
+                l.Add(PlusHook("CustomElevatorManager", "ButtonPressed", "WTTG2+ P1: no 1-in-100 elevator death in MP; guard rides via host",
+                    typeof(PlusBuildingPatches), "ElevatorButtonPrefix", null));
+                l.Add(PlusHook("CallToElevator", "CallElevator", "WTTG2+ P1: guard calls elevator via host",
+                    typeof(PlusBuildingPatches), "ElevatorCallPrefix", null));
+                l.Add(PlusHook("CustomElevatorManager", "CallElevator", "WTTG2+ P1: host tracks elevator call target",
+                    typeof(PlusBuildingPatches), null, "ElevatorCallPostfix"));
+                l.Add(PlusHook("KeypadManager", "CheckCode", "WTTG2+ P1: guard locks keypad via host",
+                    typeof(PlusBuildingPatches), "KeypadCheckPrefix", null));
+                l.Add(PlusHook("RouterBehaviour", "leftClickAction", "WTTG2+ P1: guard switches router via host",
+                    typeof(PlusBuildingPatches), "RouterLeftPrefix", null));
+                l.Add(PlusHook("RouterBehaviour", "rightClickAction", "WTTG2+ P1: guard restarts router via host",
+                    typeof(PlusBuildingPatches), "RouterRightPrefix", null));
+                l.Add(PlusHook("TarotCardsBehaviour", "leftClickAction", "WTTG2+ P1: guard cannot draw tarot cards (R147)",
+                    typeof(PlusBuildingPatches), "TarotPullPrefix", null));
+                l.Add(Patch(typeof(RemoteVPNObject), "enterPlacementMode", "WTTG2+ P1: guard picks up remote VPN via host",
+                    typeof(PlusBuildingPatches), "VpnTakePrefix", "prefix"));
+                l.Add(Patch(typeof(RemoteVPNObject), "PlaceMe", "WTTG2+ P1: guard places remote VPN via host",
+                    typeof(PlusBuildingPatches), "VpnPlacePrefix", "prefix"));
+                l.Add(Patch(typeof(RemoteVPNManager), "ReturnRemoteVPN", "WTTG2+ P1: guard returns remote VPN via host",
+                    typeof(PlusBuildingPatches), "VpnReturnPrefix", "prefix"));
+
+                foreach (string f in new[] { "Ins", "myElevator", "myDoor", "WhereIAm", "Elevating", "iAmRiding", "myClose",
+                    "floor1impostorDoor", "floor3impostorDoor", "floor5impostorDoor", "floor6impostorDoor", "floor8impostorDoor", "floor10impostorDoor" })
+                    l.Add(PlusField("CustomElevatorManager", f, "WTTG2+ P1: elevator cabin state"));
+                foreach (string m in new[] { "OpenMyDoor", "CloseMyDoor", "StartElevatorSequence" })
+                    l.Add(PlusMethod("CustomElevatorManager", m, "WTTG2+ P1: elevator door and sequence"));
+                l.Add(PlusField("CallToElevator", "MyElevatorFloor", "WTTG2+ P1: elevator call button floor"));
+                foreach (string f in new[] { "interactLock", "isCloseUp" })
+                    l.Add(PlusField("CloseUpTrigger", f, "WTTG2+ P1: elevator close-up state"));
+                l.Add(PlusMethod("CloseUpTrigger", "MeLeaveClose", "WTTG2+ P1: leave elevator close-up"));
+                l.Add(PlusMethod("CloseUpTrigger", "setNewCameraPos", "WTTG2+ P1: move elevator panel camera per floor"));
+                l.Add(PlusProp("CloseUpTrigger", "getInteractionHook", "WTTG2+ P1: elevator panel interaction hook"));
+                l.Add(PlusField("CustomSoundLookUp", "elevatorStart", "WTTG2+ P1: elevator departure sound"));
+                l.Add(PlusField("CustomSoundLookUp", "elevatorDing", "WTTG2+ P1: elevator arrival sound"));
+                l.Add(Method(typeof(audioSlinger), "PlaySoundWithCustomDelay", "WTTG2+ P1: elevator departure sound delay"));
+
+                foreach (string f in new[] { "Ins", "Code", "doorLocked", "numpad", "currentCodeCombo", "myKeypad" })
+                    l.Add(PlusField("KeypadManager", f, "WTTG2+ P1: keypad state"));
+                l.Add(PlusProp("KeypadManager", "Owned", "WTTG2+ P1: keypad owned"));
+                foreach (string m in new[] { "BuyKeypad", "DevTriggerAction" })
+                    l.Add(PlusMethod("KeypadManager", m, "WTTG2+ P1: keypad mirror and lock"));
+                l.Add(PlusMethod("KeypadLookup", "Unlock", "WTTG2+ P1: reset keypad display after refusal"));
+
+                l.Add(Method(typeof(LightTrigger), "KILLLIGHT", "WTTG2+ P1: mirror killed apartment lights"));
+
+                l.Add(PlusField("SulphurInventory", "SulphurAmount", "WTTG2+ P1: sulphur stock"));
+                l.Add(PlusField("SulphurPackageObject", "Ins", "WTTG2+ P1: sulphur boxes"));
+                l.Add(PlusMethod("SulphurPackageObject", "UpdateSulphurPackages", "WTTG2+ P1: sulphur box visuals"));
+
+                foreach (string f in new[] { "Ins", "Owned", "RouterIsActive", "routerHubSwitch", "IsJammed", "RouterLocked", "myMeshRenderer",
+                    "matReset", "matOn1", "matOn2", "matOn3", "matOn4", "matOn1234",
+                    "matOnLY1JJ", "matOnLY2JJ", "matOnLY3JJ", "matOnLY4JJ", "matOnAllJJ" })
+                    l.Add(PlusField("RouterBehaviour", f, "WTTG2+ P1: router state and LED materials"));
+                l.Add(PlusMethod("RouterBehaviour", "MoveMe", "WTTG2+ P1: router placement"));
+
+                foreach (string f in new[] { "Ins", "Owned", "CardsOnTable" })
+                    l.Add(PlusField("TarotCardsBehaviour", f, "WTTG2+ P1: tarot deck state"));
+                l.Add(PlusMethod("TarotCardsBehaviour", "MoveMe", "WTTG2+ P1: tarot deck placement"));
+                foreach (string f in new[] { "Ins", "currentCard", "cards" })
+                    l.Add(PlusField("TarotCardPullAnim", f, "WTTG2+ P1: tarot deck cards remaining"));
+                l.Add(PlusMethod("TarotRefiller", "RefillCards", "WTTG2+ P1: tarot deck refill"));
+
+                l.Add(PlusField("CamHookBehaviour", "BoughtCameras", "WTTG2+ P1: hallway camera owned"));
+                l.Add(PlusMethod("CamHookBehaviour", "InstallCamera", "WTTG2+ P1: hallway camera install"));
+                l.Add(Property(typeof(FlashLightBehaviour), "getFlashlight", "WTTG2+ P1: strong flashlight upgrade"));
+
+                foreach (string f in new[] { "currentlyOwnedVPNS", "currentRemoteVPN", "myData", "RemoteVPNWasPlaced", "RemoteVPNWasReturned" })
+                    l.Add(Field(typeof(RemoteVPNManager), f, "WTTG2+ P1: remote VPN sync"));
+                l.Add(Property(typeof(RemoteVPNObject), "Placed", "WTTG2+ P1: remote VPN placed state"));
+                foreach (string f in new[] { "myMeshRenderer", "myInteractionHook", "myLevel" })
+                    l.Add(Field(typeof(RemoteVPNObject), f, "WTTG2+ P1: remote VPN object"));
+                l.Add(Field(typeof(RemoteVPNPlacementBehaviour), "remoteVPNObjectMeshRenderer", "WTTG2+ P1: remote VPN preview mesh"));
+                l.Add(Field(typeof(VPNVolume), "currentPlacedRemoteVPNS", "WTTG2+ P1: remote VPN room volume list"));
+                l.Add(Method(typeof(VPNVolume), "clearRemoteVPNFromList", "WTTG2+ P1: detach remote VPN from room volume"));
             }
 
             // M2 world mirror: host reads, guest applies (Mirror/WorldObjects.cs).
@@ -658,12 +736,48 @@ namespace WTTG2MP.Game
 
         static HookTarget PlusPatch(string type, string method, string purpose, string prefix)
         {
+            return PlusHook(type, method, purpose, typeof(GuestSchedulers), prefix, null);
+        }
+
+        static HookTarget PlusHook(string type, string method, string purpose, Type patchClass, string prefix, string postfix)
+        {
             return new HookTarget
             {
                 Id = type + "." + method,
                 Purpose = purpose,
                 Resolve = () => GameCompat.TypeOf(type) != null ? AccessTools.Method(GameCompat.TypeOf(type), method) : null,
-                Prefix = AccessTools.Method(typeof(GuestSchedulers), prefix),
+                Prefix = prefix != null ? AccessTools.Method(patchClass, prefix) : null,
+                Postfix = postfix != null ? AccessTools.Method(patchClass, postfix) : null,
+            };
+        }
+
+        static HookTarget PlusField(string type, string name, string purpose)
+        {
+            return new HookTarget
+            {
+                Id = type + "." + name,
+                Purpose = purpose,
+                Resolve = () => GameCompat.TypeOf(type) != null ? AccessTools.Field(GameCompat.TypeOf(type), name) : null,
+            };
+        }
+
+        static HookTarget PlusMethod(string type, string name, string purpose)
+        {
+            return new HookTarget
+            {
+                Id = type + "." + name + "()",
+                Purpose = purpose,
+                Resolve = () => GameCompat.TypeOf(type) != null ? AccessTools.Method(GameCompat.TypeOf(type), name) : null,
+            };
+        }
+
+        static HookTarget PlusProp(string type, string name, string purpose)
+        {
+            return new HookTarget
+            {
+                Id = type + "." + name,
+                Purpose = purpose,
+                Resolve = () => GameCompat.TypeOf(type) != null ? AccessTools.Property(GameCompat.TypeOf(type), name) : null,
             };
         }
 

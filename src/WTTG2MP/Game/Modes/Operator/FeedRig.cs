@@ -153,6 +153,17 @@ namespace WTTG2MP.Game.Modes.Operator
         public int NearLodCount(int i) { return i >= 0 && i < nearLods.Count ? nearLods[i].Count : 0; }
         public int NearFadeCount(int i) { return i >= 0 && i < nearFades.Count ? nearFades[i].Count : 0; }
 
+        /// <summary>Updates a moving camera's anchor (WTTG2+ elevator cabin) and refreshes its LOD lists when it moves far.</summary>
+        public void UpdateAnchor(int i, AnchorSpec a, bool refreshLods)
+        {
+            if (i < 0 || i >= anchors.Count || a == null) return;
+            anchors[i] = a;
+            if (!refreshLods) return;
+            Vector3 p = CameraAnchors.Position(a);
+            nearLods[i] = LodsNear(p, Object.FindObjectsOfType<DistanceLOD>());
+            nearFades[i] = FadesNear(p, Object.FindObjectsOfType<LightFadeLOD>());
+        }
+
         /// <summary>The DistanceLOD groups a camera at <paramref name="p"/> must see (<see cref="ViewLods.Shows"/>).</summary>
         static List<DistanceLOD> LodsNear(Vector3 p, DistanceLOD[] all)
         {
